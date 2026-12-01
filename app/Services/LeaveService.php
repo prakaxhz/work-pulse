@@ -5,12 +5,16 @@ namespace App\Services;
 use App\Models\Leave;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Response;
 use Illuminate\Validation\ValidationException;
 
 class LeaveService
 {
-    public function getLeaves(User $user, bool $isAdmin)
+    /**
+     * @return LengthAwarePaginator<int, Leave>
+     */
+    public function getLeaves(User $user, bool $isAdmin): LengthAwarePaginator
     {
         $query = Leave::query()->with('user:id,name,email');
 
@@ -28,6 +32,9 @@ class LeaveService
         return $leave->load('user:id,name,email');
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     */
     public function createLeave(User $user, array $data, bool $isAdmin): Leave
     {
         $targetUserId = $isAdmin
@@ -54,6 +61,9 @@ class LeaveService
         ]);
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     */
     public function updateLeave(
         User $user,
         Leave $leave,
@@ -155,6 +165,9 @@ class LeaveService
         }
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     */
     private function validateDates(array $data): void
     {
         $fromDate = Carbon::parse($data['from_date'])->startOfDay();

@@ -7,7 +7,9 @@ use App\Http\Requests\Leave\LeaveCreateRequest;
 use App\Http\Requests\Leave\LeaveRejectRequest;
 use App\Http\Requests\Leave\LeaveUpdateRequest;
 use App\Models\Leave;
+use App\Models\User;
 use App\Services\LeaveService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -22,7 +24,7 @@ class LeaveController extends Controller
      * Admin: all leaves
      * Employee: own leaves
      */
-    public function index(Request $request)
+    public function index(Request $request): JsonResponse
     {
         $user = $request->user();
         $isAdmin = $user->isAdmin();
@@ -39,7 +41,7 @@ class LeaveController extends Controller
     /**
      * Show specific leave
      */
-    public function show(Request $request, Leave $leave)
+    public function show(Request $request, Leave $leave): JsonResponse
     {
         $user = $request->user();
         $isAdmin = $user->isAdmin();
@@ -59,7 +61,7 @@ class LeaveController extends Controller
     /**
      * Create leave
      */
-    public function store(LeaveCreateRequest $request)
+    public function store(LeaveCreateRequest $request): JsonResponse
     {
         $user = $request->user();
         $isAdmin = $user->isAdmin();
@@ -82,7 +84,7 @@ class LeaveController extends Controller
      * Admin: any leave
      * Employee: own pending leave only
      */
-    public function update(LeaveUpdateRequest $request, Leave $leave)
+    public function update(LeaveUpdateRequest $request, Leave $leave): JsonResponse
     {
         $user = $request->user();
         $isAdmin = $user->isAdmin();
@@ -104,7 +106,7 @@ class LeaveController extends Controller
     /**
      * Cancel leave
      */
-    public function cancel(Request $request, Leave $leave)
+    public function cancel(Request $request, Leave $leave): JsonResponse
     {
         $user = $request->user();
         $isAdmin = $user->isAdmin();
@@ -125,7 +127,7 @@ class LeaveController extends Controller
     /**
      * Admin approve leave
      */
-    public function approve(Request $request, Leave $leave)
+    public function approve(Request $request, Leave $leave): JsonResponse
     {
         $this->authorizeAdmin($request->user());
 
@@ -141,7 +143,7 @@ class LeaveController extends Controller
     /**
      * Admin reject leave
      */
-    public function reject(LeaveRejectRequest $request, Leave $leave)
+    public function reject(LeaveRejectRequest $request, Leave $leave): JsonResponse
     {
         $this->authorizeAdmin($request->user());
 
@@ -162,7 +164,7 @@ class LeaveController extends Controller
     /**
      * Delete leave - admin only
      */
-    public function destroy(Request $request, Leave $leave)
+    public function destroy(Request $request, Leave $leave): JsonResponse
     {
         $this->authorizeAdmin($request->user());
 
@@ -177,7 +179,7 @@ class LeaveController extends Controller
     /**
      * Admin role helper
      */
-    private function authorizeAdmin($user): void
+    private function authorizeAdmin(User $user): void
     {
         abort_unless($user->isAdmin(), Response::HTTP_FORBIDDEN, 'Admin access only.');
     }

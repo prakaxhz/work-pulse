@@ -15,6 +15,7 @@ Route::post('resend-otp', [ForgotPasswordController::class, 'resendOtp'])->middl
 Route::post('reset-password', [ForgotPasswordController::class, 'resetPassword'])->middleware('throttle:5,1');
 
 Route::get('roles', [DropdownController::class, 'roles']);
+Route::get('status', [DropdownController::class, 'status']);
 
 Route::middleware('auth:sanctum')->group(function () {
 

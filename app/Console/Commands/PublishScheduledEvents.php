@@ -13,7 +13,7 @@ class PublishScheduledEvents extends Command
 
     protected $description = 'Publish scheduled events';
 
-    public function handle()
+    public function handle(): int
     {
         Event::pending()
             ->where('publish_at', '<=', now())

@@ -12,6 +12,9 @@ use Illuminate\Support\Facades\DB;
 
 class EventService
 {
+    /**
+     * @return LengthAwarePaginator<int, Event>
+     */
     public function getEvents(User $user): LengthAwarePaginator
     {
         $query = Event::query()
@@ -53,6 +56,9 @@ class EventService
         return $query->findOrFail($eventId);
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     */
     private function calculatePublishAt(array $data): Carbon
     {
         $timezone = config('app.timezone', 'Asia/Kolkata');
@@ -74,6 +80,9 @@ class EventService
             : $publishAt;
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     */
     public function createEvent(array $data, User $user): Event
     {
         $shouldDispatchNotification = false;
@@ -120,6 +129,9 @@ class EventService
         ]);
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     */
     public function updateEvent(Event $event, array $data): Event
     {
         $shouldDispatchNotification = false;

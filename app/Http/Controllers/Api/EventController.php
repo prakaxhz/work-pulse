@@ -7,6 +7,7 @@ use App\Http\Requests\Event\EventCreateRequest;
 use App\Http\Requests\Event\EventUpdateRequest;
 use App\Models\Event;
 use App\Services\EventService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -19,7 +20,7 @@ class EventController extends Controller
         $this->eventService = $eventService;
     }
 
-    public function index(Request $request)
+    public function index(Request $request): JsonResponse
     {
         $events = $this->eventService->getEvents($request->user());
 
@@ -30,7 +31,7 @@ class EventController extends Controller
         ], Response::HTTP_OK);
     }
 
-    public function store(EventCreateRequest $request)
+    public function store(EventCreateRequest $request): JsonResponse
     {
         $event = $this->eventService->createEvent(
             $request->validated(),
@@ -44,7 +45,7 @@ class EventController extends Controller
         ], Response::HTTP_CREATED);
     }
 
-    public function show(Event $event, Request $request)
+    public function show(Event $event, Request $request): JsonResponse
     {
         $event = $this->eventService->getEventById($event->id, $request->user());
 
@@ -58,7 +59,7 @@ class EventController extends Controller
     public function update(
         EventUpdateRequest $request,
         Event $event
-    ) {
+    ): JsonResponse {
         $event = $this->eventService->updateEvent(
             $event,
             $request->validated()
@@ -71,7 +72,7 @@ class EventController extends Controller
         ], Response::HTTP_OK);
     }
 
-    public function destroy(Event $event)
+    public function destroy(Event $event): JsonResponse
     {
         $this->eventService->deleteEvent($event);
 

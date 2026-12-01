@@ -9,6 +9,7 @@ use App\Http\Requests\User\UserListRequest;
 use App\Http\Requests\User\UserStatusUpdateRequest;
 use App\Models\User;
 use App\Services\UserService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -21,7 +22,7 @@ class UserController extends Controller
         $this->userService = $userService;
     }
 
-    public function profile(Request $request)
+    public function profile(Request $request): JsonResponse
     {
         $user = $request->user()->load([
             'role:id,name,slug',
@@ -35,7 +36,7 @@ class UserController extends Controller
         ], Response::HTTP_OK);
     }
 
-    public function updateProfile(UpdateProfileRequest $request)
+    public function updateProfile(UpdateProfileRequest $request): JsonResponse
     {
 
         $user = $this->userService->updateProfile(
@@ -50,7 +51,7 @@ class UserController extends Controller
         ], Response::HTTP_OK);
     }
 
-    public function index(UserListRequest $request)
+    public function index(UserListRequest $request): JsonResponse
     {
         $users = $this->userService->getUsers(
             $request->validated(),
@@ -64,7 +65,7 @@ class UserController extends Controller
         ], Response::HTTP_OK);
     }
 
-    public function store(UserCreateRequest $request)
+    public function store(UserCreateRequest $request): JsonResponse
     {
         $user = $this->userService->createUser(
             $request->validated()
@@ -77,7 +78,7 @@ class UserController extends Controller
         ], Response::HTTP_CREATED);
     }
 
-    public function show(int $id)
+    public function show(int $id): JsonResponse
     {
         $user = $this->userService->getUserById($id);
 
@@ -91,7 +92,7 @@ class UserController extends Controller
     public function updateStatus(
         UserStatusUpdateRequest $request,
         User $user
-    ) {
+    ): JsonResponse {
         if ($request->user()->is($user)) {
             return response()->json([
                 'success' => false,

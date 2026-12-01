@@ -6,7 +6,23 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property string $title
+ * @property string|null $description
+ * @property string|null $location
+ * @property Carbon $date
+ * @property string $time
+ * @property string $reminder
+ * @property Carbon $publish_at
+ * @property bool $is_published
+ * @property Carbon|null $published_at
+ * @property int $created_by
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ */
 class Event extends Model
 {
     protected $table = 'events';
@@ -56,21 +72,35 @@ class Event extends Model
         ])->save();
     }
 
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
     public function scopePublished(Builder $query): Builder
     {
         return $query->where('is_published', true);
     }
 
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
     public function scopePending(Builder $query): Builder
     {
         return $query->where('is_published', false);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    /**
+     * @return BelongsToMany<User, $this>
+     */
     public function invitedUsers(): BelongsToMany
     {
         return $this->belongsToMany(

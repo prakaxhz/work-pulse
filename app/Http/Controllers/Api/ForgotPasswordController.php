@@ -8,6 +8,7 @@ use App\Http\Requests\Auth\ResendOtpRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Http\Requests\Auth\VerifyOtpRequest;
 use App\Services\ForgotPasswordService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 
 class ForgotPasswordController extends Controller
@@ -19,7 +20,7 @@ class ForgotPasswordController extends Controller
         $this->forgotPasswordService = $forgotPasswordService;
     }
 
-    public function forgotPassword(ForgotPasswordRequest $request)
+    public function forgotPassword(ForgotPasswordRequest $request): JsonResponse
     {
 
         $this->forgotPasswordService->forgotPassword($request->validated('email'));
@@ -30,7 +31,7 @@ class ForgotPasswordController extends Controller
         ], Response::HTTP_OK);
     }
 
-    public function verifyOtp(VerifyOtpRequest $request)
+    public function verifyOtp(VerifyOtpRequest $request): JsonResponse
     {
         $resetToken = $this->forgotPasswordService->verifyOtp(
             $request->validated('email'),
@@ -46,7 +47,7 @@ class ForgotPasswordController extends Controller
         ], Response::HTTP_OK);
     }
 
-    public function resendOtp(ResendOtpRequest $request)
+    public function resendOtp(ResendOtpRequest $request): JsonResponse
     {
         $this->forgotPasswordService->resendOtp($request->validated('email'));
 
@@ -56,7 +57,7 @@ class ForgotPasswordController extends Controller
         ], Response::HTTP_OK);
     }
 
-    public function resetPassword(ResetPasswordRequest $request)
+    public function resetPassword(ResetPasswordRequest $request): JsonResponse
     {
         $this->forgotPasswordService->resetPassword(
             $request->validated('email'),

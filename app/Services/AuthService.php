@@ -10,7 +10,11 @@ use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthService
 {
-    public function login(array $credentials)
+    /**
+     * @param  array<string, mixed>  $credentials
+     * @return array{user: User, token: string}
+     */
+    public function login(array $credentials): array
     {
         $user = User::where('email', $credentials['email'])
             ->first();

@@ -7,6 +7,10 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -25,6 +29,8 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
  * @property string|null $remember_token
+ * @property int|null $role_id
+ * @property bool $is_active
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -50,17 +56,20 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         ];
     }
 
-    public function isVerified()
+    public function isVerified(): bool
     {
         return ! is_null($this->email_verified_at);
     }
 
-    public function isActive()
+    public function isActive(): bool
     {
         return $this->is_active;
     }
 
-    public function role()
+    /**
+     * @return BelongsTo<Role, $this>
+     */
+    public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
     }
@@ -70,17 +79,26 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->role?->slug === 'admin';
     }
 
-    public function userDetails()
+    /**
+     * @return HasOne<UserDetails, $this>
+     */
+    public function userDetails(): HasOne
     {
         return $this->hasOne(UserDetails::class);
     }
 
-    public function eventInvitations()
+    /**
+     * @return HasMany<EventInvitation, $this>
+     */
+    public function eventInvitations(): HasMany
     {
         return $this->hasMany(EventInvitation::class);
     }
 
-    public function invitedEvents()
+    /**
+     * @return BelongsToMany<Event, $this>
+     */
+    public function invitedEvents(): BelongsToMany
     {
         return $this->belongsToMany(
             Event::class,

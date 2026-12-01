@@ -14,16 +14,18 @@ return new class extends Migration
         Schema::table('users', function (Blueprint $table) {
             $table->foreignId('role_id')
                 ->nullable()
+                ->index()
                 ->constrained('roles')
-                ->nullOnDelete()
-                ->index();
+                ->nullOnDelete();
         });
     }
 
     public function down(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->dropConstrainedForeignId('role_id');
+            $table->dropForeign(['role_id']);
+            $table->dropIndex(['role_id']);
+            $table->dropColumn('role_id');
         });
     }
 };

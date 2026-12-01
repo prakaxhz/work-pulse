@@ -21,14 +21,14 @@ class UserWelcomeMail extends Mailable
         $this->password = $password;
     }
 
-    public function build()
+    public function build(): static
     {
         return $this->subject('Welcome to WorkPulse')
             ->view('emails.user-welcome')
             ->with([
-                'name' => $this->user?->name,
+                'name' => $this->user->name,
                 'code' => $this->user->userDetails?->code,
-                'email' => $this->user?->email,
+                'email' => $this->user->email,
                 'password' => $this->password,
                 'role' => $this->user->role?->name,
             ]);

@@ -15,7 +15,7 @@ class ForgotPasswordService
         protected OtpService $otpService
     ) {}
 
-    public function forgotPassword(string $email)
+    public function forgotPassword(string $email): void
     {
         $user = $this->getEligibleUser($email);
 
@@ -27,7 +27,7 @@ class ForgotPasswordService
         );
     }
 
-    public function verifyOtp(string $email, string $otp)
+    public function verifyOtp(string $email, string $otp): string
     {
         $this->getEligibleUser($email);
 

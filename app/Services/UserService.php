@@ -12,6 +12,9 @@ use Illuminate\Support\Facades\Hash;
 
 class UserService
 {
+    /**
+     * @param  array<string, mixed>  $data
+     */
     public function updateProfile(User $user, array $data): User
     {
         DB::transaction(function () use ($user, $data) {
@@ -45,6 +48,10 @@ class UserService
         ]);
     }
 
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return LengthAwarePaginator<int, User>
+     */
     public function getUsers(array $filters, User $authenticatedUser): LengthAwarePaginator
     {
         return User::query()
@@ -76,7 +83,10 @@ class UserService
             ->withQueryString();
     }
 
-    public function createUser(array $data)
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function createUser(array $data): User
     {
         $user = DB::transaction(function () use ($data) {
 
@@ -90,7 +100,7 @@ class UserService
                 'role_id' => $role->id,
             ]);
 
-            $code = 'USR-'.str_pad($user->id, 6, '0', STR_PAD_LEFT);
+            $code = 'USR-'.str_pad((string) $user->id, 6, '0', STR_PAD_LEFT);
 
             $user->userDetails()->create([
                 'code' => $code,

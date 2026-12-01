@@ -23,7 +23,7 @@ class ResetPasswordOtpMail extends Mailable
         $this->expiry = $expiry;
     }
 
-    public function build()
+    public function build(): static
     {
         return $this->subject('Reset Password')
             ->view('emails.reset-password-otp');

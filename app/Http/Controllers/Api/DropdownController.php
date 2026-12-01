@@ -20,14 +20,14 @@ class DropdownController extends Controller
     public function status(): JsonResponse
     {
         $event_status = [
-            "immediately" => "Immediately",
-            "1_hour" => "1 Hour",
-            "2_hours" => "2 Hours",
-            "1_day" => "1 Day"
+            'immediately' => 'Immediately',
+            '1_hour' => '1 Hour',
+            '2_hours' => '2 Hours',
+            '1_day' => '1 Day',
         ];
 
         return response()->json([
-            "event_status" => $event_status
+            'event_status' => $event_status,
         ]);
     }
 }

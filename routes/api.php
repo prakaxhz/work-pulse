@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DropdownController;
 use App\Http\Controllers\Api\EventController;
 use App\Http\Controllers\Api\ForgotPasswordController;
+use App\Http\Controllers\Api\LeaveController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -38,5 +39,16 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('events', [EventController::class, 'store']);
         Route::patch('events/{event}', [EventController::class, 'update']);
         Route::delete('events/{event}', [EventController::class, 'destroy']);
+    });
+
+    Route::prefix('leaves')->group(function () {
+        Route::get('/', [LeaveController::class, 'index']);
+        Route::post('/', [LeaveController::class, 'store']);
+        Route::get('/{leave}', [LeaveController::class, 'show']);
+        Route::patch('/{leave}', [LeaveController::class, 'update']);
+        Route::patch('/{leave}/cancel', [LeaveController::class, 'cancel']);
+        Route::patch('/{leave}/approve', [LeaveController::class, 'approve']);
+        Route::patch('/{leave}/reject', [LeaveController::class, 'reject']);
+        Route::delete('/{leave}', [LeaveController::class, 'destroy']);
     });
 });

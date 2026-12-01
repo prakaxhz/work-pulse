@@ -26,8 +26,20 @@ class DropdownController extends Controller
             '1_day' => '1 Day',
         ];
 
+        $leave_types = [
+            'sick' => 'Sick',
+            'casual' => 'Casual',
+        ];
+
+        $duration = [
+            'single' => 'Single',
+            'multiple' => 'Multiple',
+        ];
+
         return response()->json([
             'event_status' => $event_status,
+            'leave_types' => $leave_types,
+            'duration' => $duration,
         ]);
     }
 }

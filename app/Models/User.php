@@ -105,4 +105,9 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'event_invitations'
         )->withTimestamps();
     }
+
+    public function leaves(): HasMany
+    {
+        return $this->hasMany(Leave::class);
+    }
 }

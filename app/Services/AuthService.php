@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\PersonalAccessToken;
+
+class AuthService
+{
+    public function login(array $credentials)
+    {
+        $user = User::where('email', $credentials['email'])
+            ->first();
+
+        if (
+            !$user ||
+            !Hash::check($credentials['password'], $user->password)
+        ) {
+            throw ValidationException::withMessages([
+                'email' => ['Invalid email or password.'],
+            ]);
+        }
+
+        if (!$user->isActive()) {
+            throw ValidationException::withMessages([
+                'email' => ['Your account is inactive. Please contact administrator.'],
+            ]);
+        }
+
+        $token = $user->createToken("Auth-Token")->plainTextToken;
+
+        return [
+            'user' => $user,
+            'token' => $token,
+        ];
+    }
+
+    public function logout(User $user): void
+    {
+        $token = $user->currentAccessToken();
+        if ($token instanceof PersonalAccessToken) {
+            $token->delete();
+        }
+    }
+
+    public function changePassword(
+        User $user,
+        string $currentPassword,
+        string $newPassword
+    ): void {
+
+        if (!Hash::check($currentPassword, $user->password)) {
+            throw ValidationException::withMessages([
+                'current_password' => [
+                    'The current password is incorrect.',
+                ],
+            ]);
+        }
+
+        DB::transaction(function () use ($user, $newPassword) {
+
+            $user->update([
+                'password' => $newPassword,
+            ]);
+
+            // $currentToken = $user->currentAccessToken();
+
+            // if ($currentToken instanceof PersonalAccessToken) {
+            //     $user->tokens()
+            //         ->where('id', '!=', $currentToken->getKey())
+            //         ->delete();
+            // } else {
+            //     $user->tokens()->delete();
+            // }
+        });
+    }
+}

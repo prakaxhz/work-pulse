@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Services\ForgotPasswordService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ForgotPasswordRequest;
 use App\Http\Requests\Auth\ResendOtpRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Http\Requests\Auth\VerifyOtpRequest;
+use App\Services\ForgotPasswordService;
 use Illuminate\Http\Response;
 
 class ForgotPasswordController extends Controller

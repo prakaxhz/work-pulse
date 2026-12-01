@@ -25,7 +25,7 @@ class UserController extends Controller
     {
         $user = $request->user()->load([
             'role:id,name,slug',
-            'userDetails'
+            'userDetails',
         ]);
 
         return response()->json([

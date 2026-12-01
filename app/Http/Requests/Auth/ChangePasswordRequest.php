@@ -4,7 +4,6 @@ namespace App\Http\Requests\Auth;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rules\Password;
 
 class ChangePasswordRequest extends FormRequest
 {
@@ -39,7 +38,7 @@ class ChangePasswordRequest extends FormRequest
             'confirm_password' => [
                 'required',
                 'min:8',
-                'same:password'
+                'same:password',
             ],
         ];
     }

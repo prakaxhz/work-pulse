@@ -23,7 +23,7 @@ class SendEventJob implements ShouldQueue
     {
         $event = Event::with('invitedUsers')->find($this->eventId);
 
-        if (!$event || !$event->isPublished()) {
+        if (! $event || ! $event->isPublished()) {
             return;
         }
 

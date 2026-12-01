@@ -12,7 +12,6 @@ use Illuminate\Support\Facades\DB;
 
 class EventService
 {
-
     public function getEvents(User $user): LengthAwarePaginator
     {
         $query = Event::query()
@@ -21,7 +20,7 @@ class EventService
                 'invitedUsers:id,name,email',
             ]);
 
-        if (!$user->isAdmin()) {
+        if (! $user->isAdmin()) {
             $query->whereHas('invitedUsers', function (Builder $query) use ($user) {
                 $query->where('users.id', $user->id);
             });
@@ -43,7 +42,7 @@ class EventService
                 'invitedUsers:id,name,email',
             ]);
 
-        if (!$user->isAdmin()) {
+        if (! $user->isAdmin()) {
             $query->whereHas('invitedUsers', function (Builder $query) use ($user) {
                 $query->where('users.id', $user->id);
             });
@@ -59,7 +58,7 @@ class EventService
         $timezone = config('app.timezone', 'Asia/Kolkata');
 
         $eventDateTime = Carbon::parse(
-            $data['date'] . ' ' . $data['time'],
+            $data['date'].' '.$data['time'],
             $timezone
         );
 
@@ -152,7 +151,7 @@ class EventService
                 array_key_exists('time', $data) ||
                 array_key_exists('reminder', $data);
 
-            if (!empty($data)) {
+            if (! empty($data)) {
                 $event->update($data);
             }
 

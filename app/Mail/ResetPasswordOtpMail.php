@@ -11,7 +11,9 @@ class ResetPasswordOtpMail extends Mailable
     use Queueable, SerializesModels;
 
     public string $otp;
+
     public string $name;
+
     public int $expiry = 2;
 
     public function __construct(string $otp, string $name, int $expiry = 2)

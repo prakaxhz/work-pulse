@@ -10,7 +10,9 @@ use Illuminate\Validation\ValidationException;
 class OtpService
 {
     public const OTP_EXPIRY_MINUTES = 2;
+
     public const MAX_ATTEMPTS = 5;
+
     public const RESET_TOKEN_EXPIRY_MINUTES = 10;
 
     public function generate(string $email): string
@@ -45,7 +47,7 @@ class OtpService
                 ->lockForUpdate()
                 ->first();
 
-            if (!$record || $record->isExpired()) {
+            if (! $record || $record->isExpired()) {
                 return ['error' => 'Invalid or expired OTP.'];
             }
 
@@ -59,7 +61,7 @@ class OtpService
 
             $record->increment('attempts');
 
-            if (!Hash::check($otp, $record->otp)) {
+            if (! Hash::check($otp, $record->otp)) {
                 return ['error' => 'Invalid OTP.'];
             }
 
@@ -90,12 +92,12 @@ class OtpService
             ->first();
 
         if (
-            !$record ||
-            !$record->isVerified() ||
-            !$record->reset_token_hash ||
-            !$record->reset_token_expires_at ||
+            ! $record ||
+            ! $record->isVerified() ||
+            ! $record->reset_token_hash ||
+            ! $record->reset_token_expires_at ||
             $record->reset_token_expires_at->isPast() ||
-            !Hash::check($resetToken, $record->reset_token_hash)
+            ! Hash::check($resetToken, $record->reset_token_hash)
         ) {
             throw ValidationException::withMessages([
                 'reset_token' => ['Invalid or expired password reset token.'],

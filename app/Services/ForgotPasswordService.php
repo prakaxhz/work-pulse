@@ -77,10 +77,10 @@ class ForgotPasswordService
     {
         $user = User::where('email', $email)->first();
 
-        if (!$user || !$user->isVerified() || !$user->isActive()) {
+        if (! $user || ! $user->isVerified() || ! $user->isActive()) {
             throw ValidationException::withMessages([
                 'email' => [
-                    'Unable to process this password reset request.'
+                    'Unable to process this password reset request.',
                 ],
             ]);
         }

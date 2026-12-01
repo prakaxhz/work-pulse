@@ -27,7 +27,7 @@ class PublishScheduledEvents extends Command
                             ->lockForUpdate()
                             ->first();
 
-                        if (!$event || !$event->isPending()) {
+                        if (! $event || ! $event->isPending()) {
                             return false;
                         }
 

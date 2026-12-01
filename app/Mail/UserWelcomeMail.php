@@ -12,6 +12,7 @@ class UserWelcomeMail extends Mailable
     use Queueable, SerializesModels;
 
     public User $user;
+
     public string $password;
 
     public function __construct(User $user, string $password)

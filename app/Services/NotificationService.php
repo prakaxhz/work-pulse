@@ -6,7 +6,6 @@ use App\Models\Event;
 
 class NotificationService
 {
-
     public function sendEventPublishedNotification(Event $event): void
     {
         $users = $event->invitedUsers()

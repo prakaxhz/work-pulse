@@ -41,7 +41,7 @@ class Event extends Model
 
     public function isPending(): bool
     {
-        return !$this->isPublished();
+        return ! $this->isPublished();
     }
 
     public function publish(): void

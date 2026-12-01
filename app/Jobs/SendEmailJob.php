@@ -10,14 +10,16 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Mail;
 
-class SendEmailJob implements ShouldQueue, ShouldBeEncrypted
+class SendEmailJob implements ShouldBeEncrypted, ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $email;
+
     public $mailable;
 
     public $tries = 3;
+
     public $timeout = 30;
 
     public function __construct($email, $mailable)

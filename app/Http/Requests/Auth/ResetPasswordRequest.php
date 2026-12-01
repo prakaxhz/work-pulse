@@ -30,7 +30,7 @@ class ResetPasswordRequest extends FormRequest
             'password_confirmation' => [
                 'required',
                 'min:8',
-                'same:password'
+                'same:password',
             ],
         ];
     }

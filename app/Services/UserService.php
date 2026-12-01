@@ -31,7 +31,7 @@ class UserService
                 ])
             );
 
-            if (!empty($details)) {
+            if (! empty($details)) {
                 $user->userDetails()->updateOrCreate(
                     [],
                     $details
@@ -76,7 +76,6 @@ class UserService
             ->withQueryString();
     }
 
-
     public function createUser(array $data)
     {
         $user = DB::transaction(function () use ($data) {
@@ -91,7 +90,7 @@ class UserService
                 'role_id' => $role->id,
             ]);
 
-            $code = 'USR-' . str_pad($user->id, 6, '0', STR_PAD_LEFT);
+            $code = 'USR-'.str_pad($user->id, 6, '0', STR_PAD_LEFT);
 
             $user->userDetails()->create([
                 'code' => $code,

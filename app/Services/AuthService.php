@@ -16,21 +16,21 @@ class AuthService
             ->first();
 
         if (
-            !$user ||
-            !Hash::check($credentials['password'], $user->password)
+            ! $user ||
+            ! Hash::check($credentials['password'], $user->password)
         ) {
             throw ValidationException::withMessages([
                 'email' => ['Invalid email or password.'],
             ]);
         }
 
-        if (!$user->isActive()) {
+        if (! $user->isActive()) {
             throw ValidationException::withMessages([
                 'email' => ['Your account is inactive. Please contact administrator.'],
             ]);
         }
 
-        $token = $user->createToken("Auth-Token")->plainTextToken;
+        $token = $user->createToken('Auth-Token')->plainTextToken;
 
         return [
             'user' => $user,
@@ -52,7 +52,7 @@ class AuthService
         string $newPassword
     ): void {
 
-        if (!Hash::check($currentPassword, $user->password)) {
+        if (! Hash::check($currentPassword, $user->password)) {
             throw ValidationException::withMessages([
                 'current_password' => [
                     'The current password is incorrect.',

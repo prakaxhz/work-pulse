@@ -48,6 +48,7 @@ WorkPulse is a workforce and event management application built with **Laravel 1
     php artisan queue:work
     php artisan schedule:work
     ```
+
 ## Scripts & Quality Checks
 
 ```bash

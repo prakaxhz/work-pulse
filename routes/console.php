@@ -2,6 +2,7 @@
 
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
@@ -11,3 +12,7 @@ Artisan::command('inspire', function () {
 Schedule::command('events:publish-scheduled')
     ->everyMinute()
     ->withoutOverlapping();
+
+Schedule::call(function () {
+    Log::info('WorkPulse scheduler is running!');
+})->everyMinute();

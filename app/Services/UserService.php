@@ -112,7 +112,7 @@ class UserService
             return $user->load(['role:id,name,slug', 'userDetails']);
         });
 
-        SendEmailJob::dispatch($user->email, new UserWelcomeMail($user, $data['password']));
+        SendEmailJob::dispatch($user->email, new UserWelcomeMail($user, $data['password']))->afterCommit();
 
         return $user;
     }

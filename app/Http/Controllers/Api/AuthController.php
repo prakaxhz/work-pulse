@@ -21,10 +21,12 @@ class AuthController extends Controller
 
     public function login(LoginRequest $request): JsonResponse
     {
-
         $credentials = $request->validated();
 
-        $result = $this->authService->login($credentials);
+        $result = $this->authService->login(
+            $credentials,
+            $this->extractFcmToken($request)
+        );
 
         return response()->json([
             'success' => true,
@@ -44,7 +46,10 @@ class AuthController extends Controller
 
     public function logout(Request $request): JsonResponse
     {
-        $this->authService->logout($request->user());
+        $this->authService->logout(
+            $request->user(),
+            $this->extractFcmToken($request)
+        );
 
         return response()->json([
             'success' => true,
@@ -64,5 +69,18 @@ class AuthController extends Controller
             'success' => true,
             'message' => 'Password changed successfully.',
         ], Response::HTTP_OK);
+    }
+
+    private function extractFcmToken(Request $request): ?string
+    {
+        $token = $request->header('FCM-TOKEN');
+
+        if (! is_string($token)) {
+            return null;
+        }
+
+        $token = trim($token);
+
+        return $token !== '' ? $token : null;
     }
 }

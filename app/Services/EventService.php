@@ -2,7 +2,10 @@
 
 namespace App\Services;
 
-use App\Jobs\SendEventJob;
+use App\Events\EventCreated;
+use App\Events\EventDeleted;
+use App\Events\EventPublished;
+use App\Events\EventUpdated;
 use App\Models\Event;
 use App\Models\User;
 use Carbon\Carbon;
@@ -85,13 +88,9 @@ class EventService
      */
     public function createEvent(array $data, User $user): Event
     {
-        $shouldDispatchNotification = false;
 
-        $event = DB::transaction(function () use (
-            $data,
-            $user,
-            &$shouldDispatchNotification
-        ) {
+        return DB::transaction(function () use ($data, $user) {
+
             $inviteUsers = $data['invite_users'] ?? [];
 
             $inviteUsers[] = $user->id;
@@ -112,18 +111,12 @@ class EventService
 
             if ($publishAt->lessThanOrEqualTo(now())) {
                 $event->publish();
-
-                $shouldDispatchNotification = true;
             }
 
+            EventCreated::dispatch($event);
+
             return $event;
-        });
-
-        if ($shouldDispatchNotification) {
-            SendEventJob::dispatch($event->id);
-        }
-
-        return $event->load([
+        })->load([
             'creator:id,name,email',
             'invitedUsers:id,name,email',
         ]);
@@ -134,38 +127,52 @@ class EventService
      */
     public function updateEvent(Event $event, array $data): Event
     {
-        $shouldDispatchNotification = false;
 
-        $event = DB::transaction(function () use (
-            $event,
-            $data,
-            &$shouldDispatchNotification
-        ) {
+        return DB::transaction(function () use ($event, $data) {
+
             $event = Event::query()
                 ->whereKey($event->id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (array_key_exists('invite_users', $data)) {
-                $inviteUsers = $data['invite_users'] ?? [];
-
-                $inviteUsers[] = $event->created_by;
-
-                $event->invitedUsers()->sync(
-                    array_unique($inviteUsers)
-                );
-
-                unset($data['invite_users']);
-            }
+            $hasChanges = false;
 
             $scheduleChanged =
                 array_key_exists('date', $data) ||
                 array_key_exists('time', $data) ||
                 array_key_exists('reminder', $data);
 
-            if (! empty($data)) {
-                $event->update($data);
+            if (array_key_exists('invite_users', $data)) {
+                $inviteUsers = $data['invite_users'] ?? [];
+
+                $inviteUsers[] = $event->created_by;
+
+                $syncResult = $event->invitedUsers()->sync(
+                    array_unique($inviteUsers)
+                );
+
+                unset($data['invite_users']);
+
+                if (
+                    ! empty($syncResult['attached']) ||
+                    ! empty($syncResult['detached']) ||
+                    ! empty($syncResult['updated'])
+                ) {
+                    $hasChanges = true;
+                }
             }
+
+            if (! empty($data)) {
+                $event->fill($data);
+
+                if ($event->isDirty()) {
+                    $event->save();
+
+                    $hasChanges = true;
+                }
+            }
+
+            $wasPublished = $event->isPublished();
 
             if ($event->isPending() && $scheduleChanged) {
                 $publishAt = $this->calculatePublishAt([
@@ -178,21 +185,24 @@ class EventService
                     'publish_at' => $publishAt,
                 ]);
 
+                $hasChanges = true;
+
                 if ($publishAt->lessThanOrEqualTo(now())) {
                     $event->publish();
+                }
+            }
 
-                    $shouldDispatchNotification = true;
+            if ($hasChanges) {
+
+                if (! $wasPublished && $event->isPublished()) {
+                    EventPublished::dispatch($event);
+                } else {
+                    EventUpdated::dispatch($event);
                 }
             }
 
             return $event->refresh();
-        });
-
-        if ($shouldDispatchNotification) {
-            SendEventJob::dispatch($event->id);
-        }
-
-        return $event->load([
+        })->load([
             'creator:id,name,email',
             'invitedUsers:id,name,email',
         ]);
@@ -200,6 +210,54 @@ class EventService
 
     public function deleteEvent(Event $event): void
     {
-        $event->delete();
+        DB::transaction(function () use ($event) {
+            $event = Event::query()
+                ->whereKey($event->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $wasPublished = $event->isPublished();
+            $userIds = $wasPublished
+                ? $event->invitedUsers()->pluck('users.id')->all()
+                : [];
+
+            $eventId = $event->id;
+            $eventTitle = $event->title;
+
+            $event->delete();
+
+            if ($wasPublished) {
+                EventDeleted::dispatch(
+                    $eventId,
+                    $eventTitle,
+                    $userIds
+                );
+            }
+        });
+    }
+
+    public function publishEvent(int $eventId): ?Event
+    {
+        return DB::transaction(function () use ($eventId) {
+
+            $event = Event::query()
+                ->whereKey($eventId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $event || $event->isPublished()) {
+                return null;
+            }
+
+            if ($event->publish_at->isFuture()) {
+                return null;
+            }
+
+            $event->publish();
+
+            EventPublished::dispatch($event);
+
+            return $event;
+        });
     }
 }

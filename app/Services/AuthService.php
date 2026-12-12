@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\DeviceToken;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -14,7 +15,7 @@ class AuthService
      * @param  array<string, mixed>  $credentials
      * @return array{user: User, token: string}
      */
-    public function login(array $credentials): array
+    public function login(array $credentials, ?string $fcmToken = null): array
     {
         $user = User::where('email', $credentials['email'])
             ->first();
@@ -36,17 +37,30 @@ class AuthService
 
         $token = $user->createToken('Auth-Token')->plainTextToken;
 
+        if ($fcmToken !== null) {
+            DeviceToken::query()->updateOrCreate(
+                ['token' => $fcmToken],
+                ['user_id' => $user->id]
+            );
+        }
+
         return [
             'user' => $user,
             'token' => $token,
         ];
     }
 
-    public function logout(User $user): void
+    public function logout(User $user, ?string $fcmToken = null): void
     {
         $token = $user->currentAccessToken();
         if ($token instanceof PersonalAccessToken) {
             $token->delete();
+        }
+
+        if ($fcmToken !== null) {
+            $user->deviceTokens()
+                ->where('token', $fcmToken)
+                ->delete();
         }
     }
 

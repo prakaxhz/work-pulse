@@ -88,6 +88,14 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
+     * @return HasMany<DeviceToken, $this>
+     */
+    public function deviceTokens(): HasMany
+    {
+        return $this->hasMany(DeviceToken::class);
+    }
+
+    /**
      * @return HasMany<EventInvitation, $this>
      */
     public function eventInvitations(): HasMany
@@ -112,5 +120,13 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function leaves(): HasMany
     {
         return $this->hasMany(Leave::class);
+    }
+
+    /**
+     * @return HasMany<Notification, $this>
+     */
+    public function notifications(): HasMany
+    {
+        return $this->hasMany(Notification::class);
     }
 }

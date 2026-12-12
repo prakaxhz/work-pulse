@@ -2,10 +2,9 @@
 
 namespace App\Console\Commands;
 
-use App\Jobs\SendEventJob;
 use App\Models\Event;
+use App\Services\EventService;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 
 class PublishScheduledEvents extends Command
 {
@@ -13,40 +12,25 @@ class PublishScheduledEvents extends Command
 
     protected $description = 'Publish scheduled events';
 
-    public function handle(): int
+    public function handle(EventService $eventService): int
     {
+        $publishedCount = 0;
+
         Event::pending()
             ->where('publish_at', '<=', now())
             ->select('id')
-            ->chunkById(100, function ($events) {
+            ->chunkById(100, function ($events) use (
+                $eventService,
+                &$publishedCount
+            ) {
                 foreach ($events as $event) {
-
-                    $shouldDispatch = DB::transaction(function () use ($event) {
-                        $event = Event::query()
-                            ->whereKey($event->id)
-                            ->lockForUpdate()
-                            ->first();
-
-                        if (! $event || ! $event->isPending()) {
-                            return false;
-                        }
-
-                        if ($event->publish_at->isFuture()) {
-                            return false;
-                        }
-
-                        $event->publish();
-
-                        return true;
-                    });
-
-                    if ($shouldDispatch) {
-                        SendEventJob::dispatch($event->id);
+                    if ($eventService->publishEvent($event->id)) {
+                        $publishedCount++;
                     }
                 }
             });
 
-        $this->info('Scheduled events processed successfully.');
+        $this->info("Successfully published {$publishedCount} scheduled events.");
 
         return self::SUCCESS;
     }

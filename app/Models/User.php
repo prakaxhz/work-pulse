@@ -79,6 +79,21 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->role?->slug === 'admin';
     }
 
+    public function isManager(): bool
+    {
+        return $this->role?->slug === 'manager';
+    }
+
+    public function isSiteEngineer(): bool
+    {
+        return $this->role?->slug === 'site_engineer';
+    }
+
+    public function isOfficeStaff(): bool
+    {
+        return $this->role?->slug === 'office_staff';
+    }
+
     /**
      * @return HasOne<UserDetails, $this>
      */

@@ -2,11 +2,18 @@
 
 namespace App\Services;
 
+use App\Events\LeaveApproved;
+use App\Events\LeaveCancelled;
+use App\Events\LeaveCreated;
+use App\Events\LeaveDeleted;
+use App\Events\LeaveRejected;
+use App\Events\LeaveUpdated;
 use App\Models\Leave;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class LeaveService
@@ -38,27 +45,33 @@ class LeaveService
     public function createLeave(User $user, array $data, bool $isAdmin): Leave
     {
         $targetUserId = $isAdmin
-            ? ($data['user_id'] ?? $user->id)
-            : $user->id;
+            ? (int) ($data['user_id'] ?? $user->id)
+            : (int) $user->id;
 
         $this->validateDates($data);
 
-        $this->ensureNoOverlappingLeave(
-            $targetUserId,
-            $data['from_date'],
-            $data['to_date']
-        );
+        return DB::transaction(function () use ($user, $data, $isAdmin, $targetUserId): Leave {
+            $this->ensureNoOverlappingLeave(
+                $targetUserId,
+                $data['from_date'],
+                $data['to_date']
+            );
 
-        return Leave::create([
-            'user_id' => $targetUserId,
-            'leave_type' => $data['leave_type'],
-            'duration' => $data['duration'],
-            'from_date' => $data['from_date'],
-            'to_date' => $data['to_date'],
-            'reason' => $data['reason'],
-            'status' => 'pending',
-            'reject_reason' => null,
-        ]);
+            $leave = Leave::create([
+                'user_id' => $targetUserId,
+                'leave_type' => $data['leave_type'],
+                'duration' => $data['duration'],
+                'from_date' => $data['from_date'],
+                'to_date' => $data['to_date'],
+                'reason' => $data['reason'],
+                'status' => 'pending',
+                'reject_reason' => null,
+            ]);
+
+            LeaveCreated::dispatch($leave, (int) $user->id, $isAdmin);
+
+            return $leave;
+        });
     }
 
     /**
@@ -70,89 +83,145 @@ class LeaveService
         array $data,
         bool $isAdmin
     ): Leave {
-        $this->ensureOwnerOrAdmin($user, $leave, $isAdmin);
+        return DB::transaction(function () use ($user, $leave, $data, $isAdmin): Leave {
+            $leave = Leave::query()
+                ->whereKey($leave->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        // Employee can only edit pending requests
-        if (! $isAdmin && ! $leave->canBeEdited()) {
-            throw ValidationException::withMessages([
-                'status' => 'Only pending leave requests can be edited.',
-            ]);
-        }
+            $this->ensureOwnerOrAdmin($user, $leave, $isAdmin);
 
-        // Admin can edit any leave request
-        // Employee can edit only their own
-        $mergedData = [
-            'leave_type' => $data['leave_type'] ?? $leave->leave_type,
-            'duration' => $data['duration'] ?? $leave->duration,
-            'from_date' => $data['from_date'] ?? $leave->from_date->toDateString(),
-            'to_date' => $data['to_date'] ?? $leave->to_date->toDateString(),
-            'reason' => $data['reason'] ?? $leave->reason,
-        ];
+            // Employee can only edit pending requests
+            if (! $isAdmin && ! $leave->canBeEdited()) {
+                throw ValidationException::withMessages([
+                    'status' => 'Only pending leave requests can be edited.',
+                ]);
+            }
 
-        $this->validateDates($mergedData);
+            // Admin can edit any leave request
+            // Employee can edit only their own
+            $mergedData = [
+                'leave_type' => $data['leave_type'] ?? $leave->leave_type,
+                'duration' => $data['duration'] ?? $leave->duration,
+                'from_date' => $data['from_date'] ?? $leave->from_date->toDateString(),
+                'to_date' => $data['to_date'] ?? $leave->to_date->toDateString(),
+                'reason' => $data['reason'] ?? $leave->reason,
+            ];
 
-        $this->ensureNoOverlappingLeave(
-            $leave->user_id,
-            $mergedData['from_date'],
-            $mergedData['to_date'],
-            $leave->id
-        );
+            $this->validateDates($mergedData);
 
-        $leave->update($mergedData);
+            $this->ensureNoOverlappingLeave(
+                (int) $leave->user_id,
+                $mergedData['from_date'],
+                $mergedData['to_date'],
+                (int) $leave->id
+            );
 
-        return $leave->refresh();
+            $leave->fill($mergedData);
+
+            if ($leave->isDirty()) {
+                $leave->save();
+                $leave->refresh();
+
+                LeaveUpdated::dispatch($leave, (int) $user->id, $isAdmin);
+            }
+
+            return $leave;
+        });
     }
 
     public function cancelLeave(User $user, Leave $leave, bool $isAdmin): Leave
     {
-        $this->ensureOwnerOrAdmin($user, $leave, $isAdmin);
+        return DB::transaction(function () use ($user, $leave, $isAdmin): Leave {
+            $leave = Leave::query()
+                ->whereKey($leave->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        if (! $isAdmin && ! $leave->canBeCancelled()) {
-            throw ValidationException::withMessages([
-                'status' => 'Only pending leave requests can be cancelled.',
-            ]);
-        }
+            $this->ensureOwnerOrAdmin($user, $leave, $isAdmin);
 
-        if ($leave->isCancelled()) {
-            throw ValidationException::withMessages([
-                'status' => 'This leave is already cancelled.',
-            ]);
-        }
+            if (! $isAdmin && ! $leave->canBeCancelled()) {
+                throw ValidationException::withMessages([
+                    'status' => 'Only pending leave requests can be cancelled.',
+                ]);
+            }
 
-        $leave->cancel();
+            if ($leave->isCancelled()) {
+                throw ValidationException::withMessages([
+                    'status' => 'This leave is already cancelled.',
+                ]);
+            }
 
-        return $leave->refresh();
+            $leave->cancel();
+            $leave->refresh();
+
+            LeaveCancelled::dispatch($leave, (int) $user->id, $isAdmin);
+
+            return $leave;
+        });
     }
 
-    public function approveLeave(Leave $leave): Leave
+    public function approveLeave(Leave $leave, User $actor): Leave
     {
-        if (! $leave->isPending()) {
-            throw ValidationException::withMessages([
-                'status' => 'Only pending leave requests can be approved.',
-            ]);
-        }
+        return DB::transaction(function () use ($leave, $actor): Leave {
+            $leave = Leave::query()
+                ->whereKey($leave->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $leave->approve();
+            if (! $leave->isPending()) {
+                throw ValidationException::withMessages([
+                    'status' => 'Only pending leave requests can be approved.',
+                ]);
+            }
 
-        return $leave->refresh();
+            $leave->approve();
+            $leave->refresh();
+
+            LeaveApproved::dispatch($leave, (int) $actor->id, true);
+
+            return $leave;
+        });
     }
 
-    public function rejectLeave(Leave $leave, string $rejectReason): Leave
+    public function rejectLeave(Leave $leave, string $rejectReason, User $actor): Leave
     {
-        if (! $leave->isPending()) {
-            throw ValidationException::withMessages([
-                'status' => 'Only pending leave requests can be rejected.',
-            ]);
-        }
+        return DB::transaction(function () use ($leave, $rejectReason, $actor): Leave {
+            $leave = Leave::query()
+                ->whereKey($leave->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $leave->reject($rejectReason);
+            if (! $leave->isPending()) {
+                throw ValidationException::withMessages([
+                    'status' => 'Only pending leave requests can be rejected.',
+                ]);
+            }
 
-        return $leave->refresh();
+            $leave->reject($rejectReason);
+            $leave->refresh();
+
+            LeaveRejected::dispatch($leave, (int) $actor->id, true);
+
+            return $leave;
+        });
     }
 
     public function deleteLeave(Leave $leave): void
     {
-        $leave->delete();
+        DB::transaction(function () use ($leave): void {
+            $leave = Leave::query()
+                ->whereKey($leave->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $leaveId = (int) $leave->id;
+            $userId = (int) $leave->user_id;
+
+            $leave->delete();
+
+            LeaveDeleted::dispatch($leaveId, $userId);
+        });
     }
 
     private function ensureOwnerOrAdmin(

@@ -129,9 +129,11 @@ class LeaveController extends Controller
      */
     public function approve(Request $request, Leave $leave): JsonResponse
     {
-        $this->authorizeAdmin($request->user());
+        $user = $request->user();
 
-        $approvedLeave = $this->leaveService->approveLeave($leave);
+        $this->authorizeAdmin($user);
+
+        $approvedLeave = $this->leaveService->approveLeave($leave, $user);
 
         return response()->json([
             'success' => true,
@@ -145,13 +147,16 @@ class LeaveController extends Controller
      */
     public function reject(LeaveRejectRequest $request, Leave $leave): JsonResponse
     {
-        $this->authorizeAdmin($request->user());
+        $user = $request->user();
+
+        $this->authorizeAdmin($user);
 
         $validated = $request->validated();
 
         $rejectedLeave = $this->leaveService->rejectLeave(
             $leave,
-            $validated['reject_reason']
+            $validated['reject_reason'],
+            $user
         );
 
         return response()->json([

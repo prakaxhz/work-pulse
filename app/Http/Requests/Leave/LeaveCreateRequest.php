@@ -4,6 +4,7 @@ namespace App\Http\Requests\Leave;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class LeaveCreateRequest extends FormRequest
 {
@@ -23,7 +24,11 @@ class LeaveCreateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'user_id' => ['sometimes', 'integer', 'exists:users,id'],
+            'user_id' => [
+                'sometimes',
+                'integer',
+                Rule::exists('users', 'id')->where('is_active', true),
+            ],
 
             'leave_type' => [
                 'required',
